@@ -91,7 +91,7 @@ describe('DonationService', () => {
     expect(publishThankYou).not.toHaveBeenCalled();
   });
 
-  test('only one concurrent request claims the thank-you', async () => {
+  test('sends one thank-you for concurrent requests when the repository grants one claim', async () => {
     const { service, publishThankYou } = makeFixture();
 
     await service.recordDonation('U1', 'D1');

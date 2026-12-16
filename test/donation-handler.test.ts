@@ -3,13 +3,32 @@ import { createDonationHandler } from '../src/donation-handler';
 
 function makeEvent(body: string): APIGatewayProxyEventV2 {
   return {
+    version: '2.0',
+    routeKey: 'POST /donations',
+    rawPath: '/donations',
+    rawQueryString: '',
+    headers: {},
     body,
     isBase64Encoded: false,
     requestContext: {
-      http: { method: 'POST' },
+      accountId: '123456789012',
+      apiId: 'api-123',
+      domainName: 'example.com',
+      domainPrefix: 'api',
+      http: {
+        method: 'POST',
+        path: '/donations',
+        protocol: 'HTTP/1.1',
+        sourceIp: '127.0.0.1',
+        userAgent: 'test',
+      },
       requestId: 'request-123',
+      routeKey: 'POST /donations',
+      stage: '$default',
+      time: '01/Jan/2026:00:00:00 +0000',
+      timeEpoch: 1767225600000,
     },
-  } as unknown as APIGatewayProxyEventV2;
+  };
 }
 
 const logger = {
@@ -18,6 +37,11 @@ const logger = {
 };
 
 describe('donation handler', () => {
+  beforeEach(() => {
+    logger.info.mockClear();
+    logger.error.mockClear();
+  });
+
   test('returns 201 for a new donation', async () => {
     const service = {
       recordDonation: jest.fn().mockResolvedValue({
@@ -116,7 +140,12 @@ describe('donation handler', () => {
 
     expect(result.statusCode).toBe(500);
     expect(result.body).not.toContain('private AWS detail');
-    expect(logger.error).toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(logger.error.mock.calls[0][0])).toEqual({
+      event: 'donation_request_failed',
+      requestId: 'request-123',
+      errorName: 'Error',
+    });
   });
 
   test.each([
