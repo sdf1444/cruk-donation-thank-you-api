@@ -10,6 +10,7 @@ import {
   DynamoDonationRepository,
   SnsThankYouPublisher,
 } from '../src/aws-adapters';
+import { DonationService } from '../src/donation-service';
 
 const dynamoMock = mockClient(DynamoDBDocumentClient);
 const snsMock = mockClient(SNSClient);
@@ -56,6 +57,32 @@ test('treats a conditional write failure as a duplicate', async () => {
     donationCount: 1,
     duplicate: true,
   });
+});
+
+test('retries the thank-you after counting fails following a successful donation write', async () => {
+  const duplicateError = Object.assign(new Error('duplicate'), {
+    name: 'ConditionalCheckFailedException',
+  });
+  dynamoMock.on(PutCommand)
+    .resolvesOnce({})
+    .rejectsOnce(duplicateError)
+    .resolvesOnce({});
+  dynamoMock.on(QueryCommand)
+    .rejectsOnce(new Error('count unavailable'))
+    .resolvesOnce({ Count: 2 });
+  snsMock.on(PublishCommand).resolves({ MessageId: 'message-1' });
+  const service = new DonationService(
+    makeRepository(),
+    new SnsThankYouPublisher(new SNSClient({}), 'topic-arn'),
+  );
+
+  await expect(service.recordDonation('U1', 'D2')).rejects.toThrow('count unavailable');
+  await expect(service.recordDonation('U1', 'D2')).resolves.toEqual({
+    donationCount: 2,
+    duplicate: true,
+    thankYouSent: true,
+  });
+  expect(snsMock.commandCalls(PublishCommand)).toHaveLength(1);
 });
 
 test('claims the thank-you marker', async () => {

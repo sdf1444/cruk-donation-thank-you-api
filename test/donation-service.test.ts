@@ -91,6 +91,21 @@ describe('DonationService', () => {
     expect(publishThankYou).not.toHaveBeenCalled();
   });
 
+  test('does not send another thank-you when an eligible donation is repeated', async () => {
+    const { service, publishThankYou } = makeFixture();
+
+    await service.recordDonation('U1', 'D1');
+    await service.recordDonation('U1', 'D2');
+    const result = await service.recordDonation('U1', 'D2');
+
+    expect(result).toEqual({
+      donationCount: 2,
+      duplicate: true,
+      thankYouSent: false,
+    });
+    expect(publishThankYou).toHaveBeenCalledTimes(1);
+  });
+
   test('sends one thank-you for concurrent requests when the repository grants one claim', async () => {
     const { service, publishThankYou } = makeFixture();
 

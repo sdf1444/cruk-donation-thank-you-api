@@ -30,7 +30,7 @@ export class DonationService {
   ): Promise<DonationResult> {
     const recorded = await this.repository.recordDonation(userId, donationId);
 
-    if (recorded.duplicate || recorded.donationCount < 2) {
+    if (recorded.donationCount < 2) {
       return { ...recorded, thankYouSent: false };
     }
 
