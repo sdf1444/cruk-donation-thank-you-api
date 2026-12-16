@@ -149,6 +149,7 @@ test('publishes the expected message to the SNS topic', async () => {
     type: 'donor-thank-you',
     userId: 'U1',
     donationCount: 2,
+    message: 'Thank you for your continued support!',
   });
 });
 

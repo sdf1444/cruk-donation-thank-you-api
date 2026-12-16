@@ -5,6 +5,7 @@ import {
   QueryCommand,
   type QueryCommandInput,
 } from '@aws-sdk/lib-dynamodb';
+import { DONATION_KEY_PREFIX } from './donation-keys';
 import type {
   DonationRepository,
   ThankYouPublisher,
@@ -33,7 +34,7 @@ export class DynamoDonationRepository implements DonationRepository {
           TableName: this.tableName,
           Item: {
             userId,
-            donationId: `DONATION#${donationId}`,
+            donationId: `${DONATION_KEY_PREFIX}${donationId}`,
             createdAt: new Date().toISOString(),
           },
           ConditionExpression:
@@ -101,7 +102,7 @@ export class DynamoDonationRepository implements DonationRepository {
           },
           ExpressionAttributeValues: {
             ':userId': userId,
-            ':prefix': 'DONATION#',
+            ':prefix': DONATION_KEY_PREFIX,
           },
           Select: 'COUNT',
           ConsistentRead: true,
@@ -134,6 +135,7 @@ export class SnsThankYouPublisher implements ThankYouPublisher {
           type: 'donor-thank-you',
           userId,
           donationCount,
+          message: 'Thank you for your continued support!',
         }),
       }),
     );

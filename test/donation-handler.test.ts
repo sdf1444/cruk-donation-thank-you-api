@@ -1,35 +1,5 @@
-import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { createDonationHandler } from '../src/donation-handler';
-
-function makeEvent(body: string): APIGatewayProxyEventV2 {
-  return {
-    version: '2.0',
-    routeKey: 'POST /donations',
-    rawPath: '/donations',
-    rawQueryString: '',
-    headers: {},
-    body,
-    isBase64Encoded: false,
-    requestContext: {
-      accountId: '123456789012',
-      apiId: 'api-123',
-      domainName: 'example.com',
-      domainPrefix: 'api',
-      http: {
-        method: 'POST',
-        path: '/donations',
-        protocol: 'HTTP/1.1',
-        sourceIp: '127.0.0.1',
-        userAgent: 'test',
-      },
-      requestId: 'request-123',
-      routeKey: 'POST /donations',
-      stage: '$default',
-      time: '01/Jan/2026:00:00:00 +0000',
-      timeEpoch: 1767225600000,
-    },
-  };
-}
+import { makeEvent } from './event-fixture';
 
 const logger = {
   info: jest.fn(),
@@ -108,6 +78,35 @@ describe('donation handler', () => {
 
     expect(result.statusCode).toBe(201);
     expect(service.recordDonation).toHaveBeenCalledWith(userId, donationId);
+  });
+
+  test.each([
+    ['ASCII IDs at the limits', 'u'.repeat(2048), 'd'.repeat(1015), 201],
+    ['multibyte IDs at the limits', 'é'.repeat(1024), 'é'.repeat(507) + 'd', 201],
+    ['user ID over the byte limit', 'é'.repeat(1024) + 'u', 'D1', 400],
+    ['donation ID over the byte limit', 'U1', 'é'.repeat(508), 400],
+  ])('handles %s', async (_case, userId, donationId, statusCode) => {
+    const service = {
+      recordDonation: jest.fn().mockResolvedValue({
+        donationCount: 1,
+        duplicate: false,
+        thankYouSent: false,
+      }),
+    };
+    const handler = createDonationHandler(service, logger);
+
+    const result = await handler(makeEvent(JSON.stringify({ userId, donationId })));
+
+    expect(result.statusCode).toBe(statusCode);
+    if (statusCode === 400) {
+      expect(service.recordDonation).not.toHaveBeenCalled();
+      expect(JSON.parse(result.body ?? '{}').error).toBe(
+        'userId must be at most 2048 UTF-8 bytes and donationId at most 1015 UTF-8 bytes',
+      );
+      expect(JSON.parse(logger.info.mock.calls[0][0]).reason).toBe('ids_too_long');
+    } else {
+      expect(service.recordDonation).toHaveBeenCalledWith(userId, donationId);
+    }
   });
 
   test('returns 200 for a duplicate donation', async () => {

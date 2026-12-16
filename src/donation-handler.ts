@@ -2,6 +2,7 @@ import type {
   APIGatewayProxyEventV2,
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda';
+import { MAX_DONATION_ID_BYTES, MAX_USER_ID_BYTES } from './donation-keys';
 import type { DonationResult } from './donation-service';
 
 export interface DonationUseCase {
@@ -72,6 +73,17 @@ export function createDonationHandler(
         400,
         'userId and donationId must be non-empty strings',
         'invalid_ids',
+      );
+    }
+
+    if (
+      Buffer.byteLength(userId, 'utf8') > MAX_USER_ID_BYTES ||
+      Buffer.byteLength(donationId, 'utf8') > MAX_DONATION_ID_BYTES
+    ) {
+      return rejectRequest(
+        400,
+        `userId must be at most ${MAX_USER_ID_BYTES} UTF-8 bytes and donationId at most ${MAX_DONATION_ID_BYTES} UTF-8 bytes`,
+        'ids_too_long',
       );
     }
 
