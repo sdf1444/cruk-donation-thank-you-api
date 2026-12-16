@@ -1,5 +1,5 @@
-import { expect as expectCDK, matchTemplate, MatchStyle } from '@aws-cdk/assert';
-import * as cdk from '@aws-cdk/core';
+import { Template } from 'aws-cdk-lib/assertions';
+import * as cdk from 'aws-cdk-lib';
 import * as RecruitmentNodejsTest from '../lib/recruitment-nodejs-test-stack';
 
 test('Empty Stack', () => {
@@ -7,7 +7,5 @@ test('Empty Stack', () => {
     // WHEN
     const stack = new RecruitmentNodejsTest.RecruitmentNodejsTestStack(app, 'MyTestStack');
     // THEN
-    expectCDK(stack).to(matchTemplate({
-      "Resources": {}
-    }, MatchStyle.EXACT))
+    expect(Template.fromStack(stack).toJSON().Resources ?? {}).toEqual({});
 });
