@@ -12,6 +12,7 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
+    "demo": "ts-node scripts\\demo.ts",
     "cdk": "cdk"
   },
   "devDependencies": {

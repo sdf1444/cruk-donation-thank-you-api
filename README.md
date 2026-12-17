@@ -19,6 +19,14 @@ npx cdk synth
 
 The tests use mocked AWS clients; they do not call AWS. The CDK test and `cdk synth` bundle the Lambda locally with `esbuild`. Synthesis generates a CloudFormation template in `cdk.out`; it does not deploy the stack. There is no local HTTP server or `.env` file required for these checks.
 
+To see the first donation, second donation and duplicate responses locally, run:
+
+```powershell
+npm run demo
+```
+
+This is a fixed simulation using mocked AWS responses, not a local HTTP server or a real DynamoDB or SNS connection. The third request repeats `D2`; each run starts from the same simulated state.
+
 GitHub Actions runs these checks on pushes and pull requests. Dependabot opens dependency update pull requests for review.
 
 ## API

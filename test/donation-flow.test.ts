@@ -17,7 +17,10 @@ afterAll(() => {
 
 test('publishes a thank-you message after two donations through the API', async () => {
   dynamoMock.on(PutCommand).resolves({});
-  dynamoMock.on(QueryCommand).resolvesOnce({ Count: 1 }).resolvesOnce({ Count: 2 });
+  dynamoMock.on(QueryCommand)
+    .resolvesOnce({ Count: 1 })
+    .resolvesOnce({ Count: 2 })
+    .resolvesOnce({ Count: 2 });
   snsMock.on(PublishCommand).resolves({ MessageId: 'message-1' });
 
   const documentClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -46,4 +49,19 @@ test('publishes a thank-you message after two donations through the API', async 
     donationCount: 2,
     message: 'Thank you for your continued support!',
   });
+
+  const conditionalFailure = Object.assign(new Error('Item already exists'), {
+    name: 'ConditionalCheckFailedException',
+  });
+  dynamoMock.on(PutCommand).rejects(conditionalFailure);
+  const duplicate = await handler(makeEvent(JSON.stringify({ userId: 'U1', donationId: 'D2' })));
+
+  expect(duplicate.statusCode).toBe(200);
+  expect(JSON.parse(duplicate.body ?? '{}')).toEqual({
+    donationCount: 2,
+    duplicate: true,
+    thankYouSent: false,
+    requestId: 'request-123',
+  });
+  expect(snsMock.commandCalls(PublishCommand)).toHaveLength(1);
 });
