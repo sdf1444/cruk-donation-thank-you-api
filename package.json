@@ -28,7 +28,7 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1191.0",
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
     "@aws-sdk/client-sns": "^3.1191.0",
     "@aws-sdk/lib-dynamodb": "^3.1191.0",
     "aws-cdk-lib": "^2.279.0",
